@@ -1,5 +1,13 @@
-(function siteScript() {
-  "use strict";
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = selector => document.querySelector(selector);
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+  const catalog = $("#units");
+  if (!window.SOC_DATA) {
+    catalog.textContent = "책 목록을 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
+    return;
+  }
 
   const { meta, units, standards, books } = window.SOC_DATA;
   const byId = new Map(books.map(book => [book.id, book]));
@@ -13,240 +21,307 @@
     }
   }
 
-  const $ = selector => document.querySelector(selector);
-  const escape = value => String(value ?? "").replace(/[&<>"']/g, ch =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  const rows = [];
+  const panels = new Map();
+  const unitNav = $("#unit-nav");
+  const toc = $("#toc");
+  const filters = $("#filters");
+  const queryInput = $("#query");
+  const dialog = $("#purchase-dialog");
+  const dialogBody = $("#purchase-body");
+  const closeButton = $("#close-dialog");
   const number = new Intl.NumberFormat("ko-KR");
   const subLabel = sub => sub.id.replace(/^[IVX]+/, digits =>
     ({ I: "Ⅰ", II: "Ⅱ", III: "Ⅲ", IV: "Ⅳ", V: "Ⅴ" })[digits] || digits);
-  const rows = [];
-  const groups = [];
-  const panelData = new Map();
-  const modal = $("#modal");
-  const modalBody = $("#modal-body");
-  let copyText = "";
+  const escapeWorksheetPath = path => escape(path);
+  const normalize = value => value.normalize("NFC").toLocaleLowerCase("ko-KR").replace(/\s+/g, "");
+  let purchaseTrigger;
+  let copyText;
+  let latestCopy;
 
-  function cover(book) {
-    return `<div class="cover"><span aria-hidden="true">${escape(book.title)}</span>
-      <img src="${escape(book.cover)}" alt="${escape(book.title)} 표지" loading="lazy" referrerpolicy="no-referrer"></div>`;
-  }
-
-  document.addEventListener("error", event => {
-    const img = event.target;
-    if (img instanceof HTMLImageElement && img.closest(".cover")) {
-      img.hidden = true;
-      img.parentElement.setAttribute("role", "img");
-      img.parentElement.setAttribute("aria-label", img.alt + " (대체 표지)");
-    }
-  }, true);
-
-  function badge(text, style = "") {
-    return `<span class="badge ${style}">${escape(text)}</span>`;
+  function badge(label, accent = false) {
+    return `<span class="badge${accent ? " badge-accent" : ""}">${escape(label)}</span>`;
   }
 
   function rowMarkup(book, sub, key) {
-    const other = locations.get(book.id).filter(place => place !== sub).map(subLabel);
-    const badges = [
-      badge(book.level, book.level === "심화" ? "advanced" : "basic"),
-      book.haenam ? badge("해냄", "publisher") : "",
-      badge(book.primary === sub.code ? "주 성취기준" : "관련 성취기준"),
-      other.length ? badge(`중복 · ${other.join(", ")}에도 수록`, "duplicate") : ""
-    ].join("");
-    return `<article class="book" id="row-${key}">
-      <div class="book-line">${cover(book)}<div class="book-text">
-        <div class="badges">${badges}</div><h5>${escape(book.title)}</h5>
-        <p>${[book.author, book.publisher, book.year].map(escape).join(" · ")}</p></div>
-        <button type="button" class="detail-btn" aria-label="${escape(book.title)} 자세히 보기" aria-expanded="false" aria-controls="panel-${key}">자세히 보기 <i class="chevron"></i></button></div>
-      <div class="panel" id="panel-${key}" inert><div class="panel-clip"></div></div>
-    </article>`;
+    const isPrimary = book.primary === sub.code;
+    const otherSubs = locations.get(book.id).filter(place => place !== sub).map(subLabel);
+    return `<li class="book" id="row-${key}">
+      <div class="book-line">
+        <figure class="cover" aria-hidden="true">
+          <span class="cover-fallback">${escape(book.title)}</span>
+          ${book.cover ? `<img src="${escape(book.cover)}" loading="lazy" width="56" height="84" alt="" referrerpolicy="no-referrer">` : ""}
+        </figure>
+        <div>
+          <div class="badges">
+            ${badge(book.level, true)}
+            ${badge(isPrimary ? "주 성취기준" : "관련 성취기준", isPrimary)}
+            ${otherSubs.length ? badge(`${otherSubs.join(", ")}에도 수록`) : ""}
+          </div>
+          <h5 class="book-title" id="title-${key}">${escape(book.title)}</h5>
+          <p class="book-meta">${[book.author, book.publisher, book.year].map(escape).join(" · ")}</p>
+        </div>
+        <button class="action detail-btn" type="button" aria-expanded="false" aria-controls="panel-${key}"
+          aria-labelledby="toggle-${key} title-${key}"><span id="toggle-${key}">자세히 보기</span></button>
+      </div>
+      <div class="panel" id="panel-${key}" hidden></div>
+    </li>`;
   }
 
   function buildCatalog() {
-    const contents = [];
     const nav = [];
-    units.forEach((unit, ui) => {
-      const unitKey = `unit-${ui + 1}`;
-      const [numeral, ...nameParts] = unit.name.split(". ");
-      const unitTitle = nameParts.join(". ") || unit.name;
-      const subNav = [];
-      const subs = unit.subs.map((sub, si) => {
-        const subKey = `${unitKey}-${si + 1}`;
-        subNav.push(`<a class="sub-link" href="#${subKey}">${escape(sub.name)}</a>`);
-        const bookRows = sub.books.map((id, bi) => {
-          const key = `${ui}-${si}-${bi}`;
+    catalog.innerHTML = units.map((unit, unitIndex) => {
+      const unitKey = `unit-${unitIndex}`;
+      const [numeral, ...name] = unit.name.split(". ");
+      const unitTitle = name.join(". ");
+      const subLinks = [];
+      const subs = unit.subs.map((sub, subIndex) => {
+        const subKey = `${unitKey}-${subIndex}`;
+        subLinks.push(`<li><a class="sub-link" href="#${subKey}">${escape(sub.name)}</a></li>`);
+        const bookRows = sub.books.map((id, bookIndex) => {
+          const key = `${unitIndex}-${subIndex}-${bookIndex}`;
           const book = byId.get(id);
-          panelData.set(`panel-${key}`, { book, sub });
-          rows.push({ key, book, subKey, unitKey });
+          panels.set(`panel-${key}`, { book, sub });
+          rows.push({ key, book, unitKey, subKey, terms: [book.title, book.author].map(normalize) });
           return rowMarkup(book, sub, key);
         }).join("");
-        groups.push({ unitKey, subKey });
-        return `<section class="sub" id="${subKey}" tabindex="-1">
-          <div class="sub-head"><h4>${escape(sub.name)}</h4><span class="count"></span></div>
-          <p class="standard"><b>${escape(sub.code)}</b> ${escape(sub.standard || standards[sub.code])}</p>
-          <div class="book-list">${bookRows}</div></section>`;
+        return `<section class="subunit" id="${subKey}" aria-labelledby="${subKey}-title" tabindex="-1">
+          <h4 id="${subKey}-title">${escape(sub.name)}</h4>
+          <p class="standard"><strong>${escape(sub.code)}</strong> ${escape(sub.standard || standards[sub.code])}</p>
+          <ul class="books" role="list">${bookRows}</ul>
+        </section>`;
       }).join("");
-      nav.push(`<div class="toc-group"><a class="unit-link" href="#${unitKey}"><b>${escape(numeral)}</b>${escape(unitTitle)}</a>${subNav.join("")}</div>`);
-      contents.push(`<section class="unit" tabindex="-1" id="${unitKey}">
-        <div class="unit-head"><span class="numeral">${escape(numeral)}</span><h3>${escape(unitTitle)}</h3><span class="count"></span></div>${subs}</section>`);
-    });
-    $("#units").innerHTML = contents.join("");
-    $("#toc").innerHTML = nav.join("");
+      nav.push(`<li>
+        <div class="toc-unit">
+          <a class="unit-link" href="#${unitKey}"><span>${escape(numeral)}</span> ${escape(unitTitle)}</a>
+          <button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc-${unitKey}"
+            aria-label="${escape(numeral)} ${escape(unitTitle)} 하위 단원 펼치기"><i aria-hidden="true"></i></button>
+        </div>
+        <ul class="toc-subs collapsed" id="toc-${unitKey}">${subLinks.join("")}</ul>
+      </li>`);
+      return `<section class="unit" id="${unitKey}" aria-labelledby="${unitKey}-title" tabindex="-1">
+        <h3 class="unit-title" id="${unitKey}-title"><span>${escape(numeral)}</span>${escape(unitTitle)}</h3>
+        ${subs}
+      </section>`;
+    }).join("");
+    toc.innerHTML = nav.join("");
     for (const row of rows) row.element = document.getElementById(`row-${row.key}`);
-    $("#sources").textContent = `가격·표지 출처 교보문고　·　확인일 ${meta.checked}`;
   }
 
   function filter() {
-    const normalize = value => value.normalize("NFC").toLocaleLowerCase().replace(/\s+/g, "");
-    const query = normalize($("#query").value);
+    const query = normalize(queryInput.value);
     const level = $("#level").value;
-    const only = $("#haenam").checked;
-    const counts = new Map();
     const found = new Set();
-    let total = 0;
-    for (const { element, book, subKey, unitKey } of rows) {
-      const match = (!level || book.level === level) && (!only || book.haenam) &&
-        [book.title, book.author].some(value => normalize(value).includes(query));
+    const visibleGroups = new Set();
+    let placements = 0;
+    for (const { element, book, unitKey, subKey, terms } of rows) {
+      const match = (!level || book.level === level) && terms.some(term => term.includes(query));
       element.hidden = !match;
       if (match) {
         found.add(book.id);
-        total++;
-        for (const key of [subKey, unitKey]) counts.set(key, (counts.get(key) || 0) + 1);
+        visibleGroups.add(unitKey);
+        visibleGroups.add(subKey);
+        placements++;
       }
     }
-    function updateSection(key) {
-      const section = document.getElementById(key);
-      const link = document.querySelector(`#toc a[href="#${key}"]`);
-      const count = counts.get(key) || 0;
-      section.hidden = !count;
-      section.querySelector(".count").textContent = `${count}권`;
-      if (link.classList.contains("unit-link")) link.parentElement.hidden = !count;
-      else link.hidden = !count;
-    }
-    for (const key of new Set(groups.flatMap(group => [group.unitKey, group.subKey]))) updateSection(key);
-    $("#result-count").textContent = `도서 ${found.size}권 · 중복 포함 ${total}건`;
-    $("#empty").hidden = total > 0;
+    for (const group of catalog.querySelectorAll(".unit, .subunit")) group.hidden = !visibleGroups.has(group.id);
+    for (const link of toc.querySelectorAll("a")) link.closest("li").hidden = !visibleGroups.has(link.hash.slice(1));
+    unitNav.hidden = placements === 0;
+    $("#result-count").textContent = `도서 ${found.size}권 · 단원별 수록 ${placements}건`;
+    $("#empty").hidden = placements > 0;
     updateNav();
   }
 
   function updateNav() {
-    const visible = [...document.querySelectorAll(".unit:not([hidden])")];
-    const current = visible.filter(section => section.getBoundingClientRect().top <= 100).pop() || visible[0];
-    document.querySelectorAll(".unit-link").forEach(link => {
-      if (current && link.hash === `#${current.id}`) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    });
+    const visibleUnits = catalog.querySelectorAll(".unit:not([hidden])");
+    let current = visibleUnits[0];
+    for (const unit of visibleUnits) {
+      if (unit.getBoundingClientRect().top > 100) break;
+      current = unit;
+    }
+    const activeLink = toc.querySelector('[aria-current="location"]');
+    const currentLink = current ? toc.querySelector(`[href="#${current.id}"]`) : null;
+    if (activeLink === currentLink) return;
+    activeLink?.removeAttribute("aria-current");
+    currentLink?.setAttribute("aria-current", "location");
   }
 
   function details(book) {
-    const linked = book.codes.map(code => `<li><strong>${escape(code)}</strong>
-      ${code === book.primary ? badge("주 성취기준", "basic") : ""}
-      <p>${escape(standards[code])}</p></li>`).join("");
     const career = Object.entries(book.career || {}).filter(([, value]) => value)
       .map(([key, value]) => `<dt>${escape(key)}</dt><dd>${escape(value)}</dd>`).join("");
+    const linked = book.codes.map(code => `<li><strong>${escape(code)}</strong>
+      ${code === book.primary ? badge("주 성취기준", true) : ""}
+      <p>${escape(standards[code])}</p></li>`).join("");
     const worksheet = book.worksheet;
-    return `<div class="details"><div class="detail-grid">${cover(book)}<div>
-      <h6>책 소개</h6><p>${escape(book.intro)}</p>${book.fun ? `<p>${escape(book.fun)}</p>` : ""}
-      <h6>탐구 질문</h6><p class="question">${escape(book.question)}</p>
-      <h6>진로 연계</h6><dl class="career">${career}</dl>
-      <h6>연계 성취기준</h6><ul class="standards">${linked}</ul></div></div>
-      <div class="actions">${worksheet ? `<button class="accent" data-action="pdf">활동지 보기</button>
-        <a class="action" href="${escape(worksheet.download)}" download>활동지 다운로드</a>` :
-        `<button disabled title="활동지 준비 중">활동지 보기</button><button disabled title="활동지 준비 중">활동지 다운로드</button>`}
-        <button data-action="purchase">도서관 구매 추천 보기</button></div>
-      ${worksheet ? "" : '<p class="pending">활동지 준비 중</p>'}</div>`;
+    return `<div class="detail-grid">
+      <div><h6>책 소개</h6><p>${escape(book.intro)}</p>${book.fun ? `<p>${escape(book.fun)}</p>` : ""}</div>
+      <div><h6>탐구 질문</h6><p class="question">${escape(book.question)}</p></div>
+      <div><h6>진로 연계</h6><dl class="info-list">${career}</dl></div>
+      <div><h6>연계 성취기준</h6><ul class="standards">${linked}</ul></div>
+    </div>
+    ${worksheet ? `<p class="worksheet-name">${escape(worksheet.label)}</p>` :
+      '<p class="pending">이 책의 교과연계 독서 활동지는 준비 중입니다. <button class="text-link" type="button" data-open-worksheets aria-haspopup="dialog">학기용 독서 활동지</button>는 어떤 책에나 쓸 수 있어요.</p>'}
+    <div class="actions">
+      ${worksheet ? `<a class="action" href="${escapeWorksheetPath(worksheet.view)}" target="_blank" rel="noopener" aria-label="활동지 보기 (새 탭)">활동지 보기 <span aria-hidden="true">↗</span></a>
+        <a class="action" href="${escapeWorksheetPath(worksheet.download)}" download>활동지 내려받기</a>` : ""}
+      <button class="action" type="button" data-purchase aria-haspopup="dialog">도서관 구매 신청 정보</button>
+    </div>`;
   }
 
   function toggle(button) {
     const panel = document.getElementById(button.getAttribute("aria-controls"));
-    const { book } = panelData.get(panel.id);
-    const open = button.getAttribute("aria-expanded") === "false";
-    if (open && !panel.firstElementChild.childElementCount) panel.firstElementChild.innerHTML = details(book);
-    panel.inert = !open;
-    panel.classList.toggle("open", open);
+    const open = panel.hidden;
+    if (open && !panel.hasChildNodes()) panel.innerHTML = details(panels.get(panel.id).book);
+    panel.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
-    button.firstChild.textContent = open ? "접기 " : "자세히 보기 ";
-    button.setAttribute("aria-label", `${book.title} ${open ? "상세 정보 접기" : "자세히 보기"}`);
+    button.firstElementChild.textContent = open ? "접기" : "자세히 보기";
+    updateNav();
+  }
+
+  function purchaseReason(heading, text, key, label) {
+    return `<div class="purchase-reason">
+      <h4>${heading}</h4>
+      <p>${escape(text)}</p>
+      <div class="actions"><button class="action" type="button" data-copy="${key}">${label}</button></div>
+      <p class="copy-status" role="status"></p>
+    </div>`;
   }
 
   function purchase(book, sub) {
+    const subName = sub.name.replace(/^\d+\.\s*/, "");
+    const { high, short } = book.purchase || {};
+    const hasReasons = Boolean(high || short);
     const info = [
       ["서명", book.title], ["저자", book.author], ["출판사", book.publisher],
       ["발행일", book.pubDate], ["ISBN", book.isbn], ["가격", `${number.format(book.price)}원`],
-      ["활용 교과·단원", `${meta.subject} · ${subLabel(sub)} ${sub.name.replace(/^\d+\.\s*/, "")}`],
-      ["추천 사유", `${book.intro} 이 책은 ‘${sub.name.replace(/^\d+\.\s*/, "")}’의 성취기준(${sub.code})에 맞춰 “${book.question}”라는 질문을 탐구하는 데 활용할 수 있습니다.`]
+      ["활용 교과·단원", `${meta.subject} · ${subLabel(sub)} ${subName}`]
     ];
-    copyText = [...info, ["가격 기준", meta.priceNote], ["교보문고", book.kyobo],
-      ...(book.note ? [["안내", book.note]] : [])].map(pair => pair.join("\t")).join("\n");
-    return `<dl class="purchase">${info.map(([key, value]) => `<dt>${key}</dt><dd>${escape(value)}${key === "가격" ? `<small>${escape(meta.priceNote)}</small>` : ""}</dd>`).join("")}</dl>
-      ${book.note ? `<p class="note">${escape(book.note)}</p>` : ""}
-      <div class="actions"><button class="primary" id="copy">신청 정보 복사</button>
-      <a class="action" target="_blank" rel="noopener noreferrer" href="${escape(book.kyobo)}">교보문고에서 보기 (새 탭)</a></div>
-      <p role="status" id="copy-status"></p>`;
+    const lines = [...info, ["가격 기준", meta.priceNote]];
+    if (high) lines.push(["추천 사유", high]);
+    copyText = { high, short, all: lines.map(pair => pair.join("\t")).join("\n") };
+    return `<section aria-labelledby="purchase-info-title">
+      <h3 id="purchase-info-title">서지 정보</h3>
+      <dl class="info-list purchase">${info.map(([key, value]) =>
+        `<dt>${escape(key)}</dt><dd>${escape(value)}${key === "가격" ? `<small>${escape(meta.priceNote)}</small>` : ""}</dd>`).join("")}</dl>
+      ${book.note ? `<p class="purchase-note">${escape(book.note)}</p>` : ""}
+    </section>
+    ${hasReasons ? `<section aria-labelledby="purchase-reasons-title">
+      <h3 id="purchase-reasons-title">추천 사유</h3>
+      ${high ? purchaseReason("고등학교용 · 교과 연계 및 심화 독서", high, "high", "고등학교용 복사") : ""}
+      ${short ? purchaseReason("간단 신청란용", short, "short", "간단 신청란용 복사") : ""}
+      <p class="purchase-note">선생님께서 내용을 확인하신 뒤 학교의 구입 신청 양식에 맞게 고쳐 쓰실 수 있습니다.</p>
+    </section>` : ""}
+    <div class="purchase-actions">
+      <div class="actions">
+        <button class="action primary" type="button" data-copy="all">${high ? "서지 정보 + 추천 사유 전체 복사" : "서지 정보 복사"}</button>
+        ${book.kyobo ? `<a class="action" href="${escape(book.kyobo)}" target="_blank" rel="noopener noreferrer">교보문고에서 보기 (새 탭)</a>` : ""}
+      </div>
+      <p class="copy-status" role="status"></p>
+    </div>
+    <section class="purchase-process" aria-labelledby="purchase-steps-title">
+      <h3 id="purchase-steps-title">구입 신청 절차</h3>
+      <ol class="purchase-steps">
+        <li><h4>소장 여부 확인</h4><p>학교도서관 자료 검색에서 이 책의 소장 여부를 먼저 확인합니다.</p></li>
+        <li><h4>희망도서·교과 연계 도서로 신청</h4><p>학교의 희망도서 또는 교과 연계 도서 신청 기간에 신청서를 냅니다.${hasReasons ? " 위 추천 사유를 학교 양식에 맞게 고쳐 쓰실 수 있습니다." : ""}</p></li>
+        <li><h4>사서 선생님께 서지 정보 전달</h4><p>위 서지 정보를 함께 전해 주시면 구입 검토에 필요한 정보를 한 번에 확인하실 수 있습니다.</p></li>
+        <li><h4>비치 후 수업 활용</h4><p>책이 비치되면 교과연계 독서 활동지나 학기용 독서 활동지로 수업을 운영합니다.</p></li>
+      </ol>
+      <p class="purchase-note">구입은 학교별 자료 선정 기준과 학교도서관운영위원회 심의 등 학교의 절차에 따라 결정됩니다.</p>
+    </section>`;
   }
 
-  function showModal(action, book, sub) {
-    const pdf = action === "pdf";
-    modal.classList.toggle("pdf-modal", pdf);
-    $("#modal-title").textContent = pdf ? `${book.title} 활동지` : "도서관 구매 추천";
-    if (pdf) {
-      const ws = book.worksheet;
-      modalBody.innerHTML = `<div class="pdf-links"><span>${escape(ws.label)}</span>
-        <a href="${escape(ws.view)}" target="_blank" rel="noopener">새 탭으로 열기</a></div>
-        <iframe title="${escape(book.title)} 활동지 PDF" src="${escape(ws.view)}"></iframe>`;
-    } else {
-      modalBody.innerHTML = purchase(book, sub);
-    }
-    modal.showModal();
-    modalBody.scrollTop = 0;
-    document.body.classList.add("modal-open");
+  function showModal(button, book, sub) {
+    purchaseTrigger = button;
+    dialogBody.innerHTML = purchase(book, sub);
+    dialog.showModal();
+    dialogBody.scrollTop = 0;
   }
 
-  async function copyInfo() {
-    const status = $("#copy-status");
+  async function copyInfo(button) {
+    const status = button.parentElement.nextElementSibling;
+    const text = copyText[button.dataset.copy];
+    const request = Symbol();
+    latestCopy = request;
+    dialogBody.querySelector("textarea")?.remove();
+    for (const message of dialogBody.querySelectorAll(".copy-status")) message.textContent = "";
     try {
-      await navigator.clipboard.writeText(copyText);
-      status.textContent = "신청 정보를 복사했습니다.";
+      await navigator.clipboard.writeText(text);
+      if (latestCopy === request && dialog.open && status.isConnected) status.textContent = "복사했습니다.";
     } catch {
-      let field = modalBody.querySelector("textarea");
-      if (!field) {
-        field = document.createElement("textarea");
-        field.setAttribute("aria-label", "복사할 신청 정보");
-        field.readOnly = true;
-        field.value = copyText;
-        status.before(field);
-      }
+      if (latestCopy !== request || !dialog.open || !status.isConnected) return;
+      const field = document.createElement("textarea");
+      field.setAttribute("aria-label", "복사할 내용");
+      field.readOnly = true;
+      field.value = text;
+      status.before(field);
+      field.focus();
       field.select();
-      if (document.execCommand("copy")) {
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        // 복사 명령을 쓸 수 없으면 선택한 텍스트를 그대로 둡니다.
+      }
+      if (copied) {
         field.remove();
-        $("#copy").focus();
-        status.textContent = "신청 정보를 복사했습니다.";
-      } else status.textContent = "선택한 신청 정보를 직접 복사해 주세요.";
+        button.focus();
+      }
+      status.textContent = copied ? "복사했습니다." : "선택한 내용을 직접 복사해 주세요.";
     }
   }
 
-  $("#units").addEventListener("click", event => {
+  catalog.addEventListener("error", event => {
+    if (event.target instanceof HTMLImageElement && event.target.closest(".cover")) event.target.remove();
+  }, true);
+  catalog.addEventListener("click", event => {
     const button = event.target.closest("button");
-    if (!button) return;
-    if (button.matches(".detail-btn")) toggle(button);
-    else if (button.dataset.action) {
-      const { book, sub } = panelData.get(button.closest(".panel").id);
-      showModal(button.dataset.action, book, sub);
+    if (button?.matches(".detail-btn")) toggle(button);
+    if (button?.hasAttribute("data-purchase")) {
+      const { book, sub } = panels.get(button.closest(".panel").id);
+      showModal(button, book, sub);
     }
   });
-  modalBody.addEventListener("click", event => {
-    if (event.target.closest("#copy")) copyInfo();
+  dialogBody.addEventListener("click", event => {
+    const button = event.target.closest("button[data-copy]");
+    if (button) copyInfo(button);
   });
-  $(".close").addEventListener("click", () => modal.close());
-  modal.addEventListener("close", () => {
-    if (modal.open) return;
-    modalBody.replaceChildren();
-    document.body.classList.remove("modal-open");
+  closeButton.addEventListener("click", () => dialog.close());
+
+  // 단원 바로가기: 대단원별 하위 단원 접기/펼치기
+  toc.addEventListener("click", event => {
+    const toggle = event.target.closest(".toc-toggle");
+    if (!toggle) return;
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    const unitName = toggle.getAttribute("aria-label").replace(/ 하위 단원 (접기|펼치기)$/, "");
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", `${unitName} 하위 단원 ${open ? "접기" : "펼치기"}`);
+    document.getElementById(toggle.getAttribute("aria-controls")).classList.toggle("collapsed", !open);
   });
-  modal.addEventListener("keydown", event => {
+
+  // 독서 활동지 다운로드 팝업
+  const sheetDialog = $("#worksheet-dialog");
+  let sheetTrigger = null;
+  document.addEventListener("click", event => {
+    const opener = event.target.closest("[data-open-worksheets]");
+    if (!opener) return;
+    sheetTrigger = opener;
+    sheetDialog.showModal();
+  });
+  sheetDialog.querySelector("[data-close-dialog]").addEventListener("click", () => sheetDialog.close());
+  sheetDialog.addEventListener("click", event => {
+    if (event.target === sheetDialog) sheetDialog.close();
+  });
+  sheetDialog.addEventListener("close", () => sheetTrigger?.focus());
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    dialogBody.replaceChildren();
+    purchaseTrigger?.focus();
+  });
+  dialog.addEventListener("keydown", event => {
     if (event.key !== "Tab") return;
-    const nodes = modal.querySelectorAll("button:not(:disabled),a[href],iframe,textarea");
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
+    const focusable = dialog.querySelectorAll("button, a[href], textarea");
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
@@ -255,18 +330,23 @@
       first.focus();
     }
   });
-  $("#filters").addEventListener("submit", event => event.preventDefault());
-  $("#filters").addEventListener("input", filter);
+  filters.addEventListener("submit", event => event.preventDefault());
+  filters.addEventListener("input", filter);
   $("#reset").addEventListener("click", () => {
-    $("#filters").reset();
+    filters.reset();
     filter();
-    $("#query").focus();
+    queryInput.focus();
   });
-  let scheduled = false;
+  let scrollFrame = null;
   window.addEventListener("scroll", () => {
-    if (!scheduled) requestAnimationFrame(() => { updateNav(); scheduled = false; });
-    scheduled = true;
+    if (scrollFrame !== null) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = null;
+      updateNav();
+    });
   }, { passive: true });
+  window.addEventListener("resize", updateNav);
   buildCatalog();
+  filters.hidden = false;
   filter();
-})();
+});
