@@ -11,16 +11,16 @@
 | 위치 | 내용 |
 | --- | --- |
 | `index.html` | 자료실 첫 화면 |
-| `assets/style.css`, `assets/app.js` | 반응형 화면, 검색·필터, 도서 상세, 활동지와 구매 추천 |
-| `assets/img/reading.svg` | 자료실 상단의 지구본과 책 삽화 |
-| `data/books.json`, `data/books.js` | 도서·단원·성취기준 원본과 브라우저용 데이터 |
-| `worksheets/` | 「세계를 읽는 지리의 힘」 고1 활동지 PDF |
+| `assets/style.css`, `assets/app.js` | 반응형 화면, 검색·수준 필터, 도서 상세 펼침, 활동지와 도서관 구매 신청 정보 |
+| `data/books.json`, `data/books.js` | 도서·단원·성취기준·구입 추천 사유 원본과 브라우저용 데이터 |
+| `worksheets/` | 교과연계 독서 활동지(책별 PDF), 학기용 독서 활동지(B유형 PDF·HWPX) |
+| `designs/` | 디자인 시안과 이전 화면 백업(`backup-before-apply/`) |
 
 ## 데이터 갱신
 
 1. `books.json`의 `books`에 도서 정보를 입력하고, `units[].subs[].books`에 도서 ID를 원하는 순서로 넣습니다. 한 책을 여러 중단원에 연결하면 중복 배지가 자동으로 표시됩니다.
 2. `primary`와 `codes`는 `standards`의 코드를 사용합니다. 단원 머리에 표시할 문장은 해당 중단원의 `standard`에도 반영합니다. 가격을 갱신하면 `meta.checked`와 `meta.priceNote`를 함께 수정합니다.
-3. 활동지 PDF를 추가할 때는 `worksheet.view`와 `worksheet.download`에 사이트 루트 기준 상대 경로를 쓰고 `label`을 입력합니다. 준비 중인 책은 `worksheet` 값을 `null`로 둡니다.
+3. 활동지 PDF를 추가할 때는 파일 이름을 `교과연계 독서 활동지_책이름.pdf`로 하고, `worksheet.view`와 `worksheet.download`에 사이트 루트 기준 상대 경로를, `label`에 `교과연계 독서 활동지_책이름`을 입력합니다. 준비 중인 책은 `worksheet` 값을 `null`로 둡니다. 도서관 구입 추천 사유는 `purchase.high`(고등학교용)와 `purchase.short`(간단 신청란용)에 씁니다.
 4. 같은 내용을 `books.js`에 `window.SOC_DATA = { … };` 형식으로 저장합니다. 페이지는 이 파일을 읽습니다. Node.js가 있다면 프로젝트 폴더에서 다음 명령으로 두 파일을 동기화할 수 있습니다.
 
 ```sh

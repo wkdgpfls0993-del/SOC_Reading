@@ -3,60 +3,147 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173f39">
-  <title>해냄 · 사회를 읽다 | 교과 연계 독서활동 지원 플랫폼</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <meta name="description" content="통합사회1 단원별 도서와 탐구 질문, 수업에 활용할 독서 활동지를 모았습니다.">
+  <title>해냄 · 사회를 읽다 | 교과 연계형 독서 활동 자료실</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
   <script defer src="data/books.js"></script>
   <script defer src="assets/app.js"></script>
+  <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
-  <a class="skip" href="#catalog">도서 목록으로 건너뛰기</a>
-  <header class="mast"><div class="wrap mast-inner">
-    <a class="brand" href="./index.html" aria-label="해냄 · 사회를 읽다 첫 화면">
-      <svg viewBox="0 0 39 36" width="36" height="34" aria-hidden="true"><path fill="#20584d" d="M2 8c6 0 12 2 16 6v18c-5-4-10-6-16-6zm19 6c5-4 10-6 16-6v18c-6 0-11 2-16 6z"/><path fill="#bc6b32" d="M7 2c6 1 10 4 12 8v4C15 10 11 8 7 7zm16 8c2-3 5-6 10-7v4c-4 1-7 3-10 5z"/></svg>
-      해냄 <span class="brand-dot">·</span> 사회를 읽다
+<body id="top">
+  <a class="skip" href="#content">본문으로 건너뛰기</a>
+  <header class="site-header wrap">
+    <a class="logo" href="#top">
+      <svg viewBox="0 0 39 36" width="22" height="21" aria-hidden="true">
+        <path fill="currentColor" d="M2 8c6 0 12 2 16 6v18c-5-4-10-6-16-6zm19 6c5-4 10-6 16-6v18c-6 0-11 2-16 6z"/>
+        <path fill="currentColor" opacity=".55" d="M7 2c6 1 10 4 12 8v4C15 10 11 8 7 7zm16 8c2-3 5-6 10-7v4c-4 1-7 3-10 5z"/>
+      </svg>
+      <span>해냄 · 사회를 읽다</span>
     </a>
-    <span class="tagline">교과 연계 독서활동 지원 플랫폼</span>
-    <span class="team">해냄에듀 사회팀</span>
-  </div></header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-art" src="assets/img/reading.svg" alt="">
-      <div class="hero-copy">
-        <div class="eyebrow"><span></span>고등학교 사회</div>
-        <h1 id="hero-title">교과 연계 독서활동 자료실</h1>
-        <p>단원별 추천 도서와 탐구 질문, 수업에 활용할 활동지를 만나 보세요.</p>
+    <nav class="site-nav" aria-label="주 메뉴">
+      <button type="button" data-open-worksheets aria-haspopup="dialog">활동지</button>
+      <a href="#how">활용법</a>
+      <a href="#list">책 목록</a>
+    </nav>
+  </header>
+
+  <main id="content">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">교과 연계형 독서 활동 자료실</p>
+        <h1 id="hero-title">한 권의 <span class="mark">책<svg viewBox="0 0 110 100" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M79 8C57-1 24 3 10 20 1 32 0 59 8 77c9 19 34 22 55 19 23-3 42-15 44-40 3-25-9-48-43-52"/></svg></span>으로<br>사회를 <span class="mark underline">읽다<svg viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M3 15c38-5 91-11 153-8-33 0-67 3-88 5"/></svg></span></h1>
+        <p class="lede">가까이 두고 읽을 책, 여백에 적어 둘 질문.<br>통합사회1 단원별 도서와 탐구 질문, 활동지를 모았습니다.</p>
+        <div class="actions">
+          <button class="action primary" type="button" data-open-worksheets aria-haspopup="dialog">독서 활동지 다운로드 <span aria-hidden="true">↓</span></button>
+        </div>
+      </div>
+
+      <img class="hero-art" src="assets/img/reading.svg" width="470" height="230" alt="">
+    </section>
+
+    <svg class="wave" viewBox="0 0 1300 105" preserveAspectRatio="none" aria-hidden="true">
+      <path class="pen-stroke" d="M0 71C159 5 288 5 447 63c98 36 193 39 235 4 44-37-24-66-48-31-26 38 51 69 163 47C966 54 1086 17 1300 31"/>
+    </svg>
+
+    <section class="how wrap" id="how" aria-labelledby="how-title">
+      <p class="eyebrow">수업 활용법</p>
+      <h2 id="how-title">읽고, 묻고, 기록합니다.</h2>
+      <div class="steps">
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path class="pen-stroke" d="M16 9c-4-3-7-4-12-4v18c5 0 8 1 12 4 4-3 7-4 12-4V5c-5 0-8 1-12 4v18M8 11c2 0 4 1 5 2"/></svg>
+          <h3>단원에 맞는 책을 고릅니다</h3>
+          <p>중단원별 성취기준을 확인하고 기본·심화 도서 중에서 고르세요.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path class="pen-stroke" d="M10 10c0-6 13-8 13 0 0 5-7 5-7 10m0 5v1M26 17l3 2"/></svg>
+          <h3>책에서 질문의 실마리를 찾습니다</h3>
+          <p>답의 근거가 될 문장에 밑줄을 긋고 쪽수를 적어 두세요.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path class="pen-stroke" d="M17 5H6v22h17v-9M10 12h4m-4 10h5M17 17l2-5 8-8 3 3-8 8-5 2z"/></svg>
+          <h3>읽은 내용을 기록합니다</h3>
+          <p>교과연계 독서 활동지나 학기용 독서 활동지에 자신의 답과 그 근거를 적어 보세요.</p>
+        </article>
       </div>
     </section>
-    <nav class="subjects" aria-label="과목 선택">
-      <a href="#catalog" aria-current="page">통합사회1</a>
-      <button disabled>통합사회2 <small>준비 중</small></button>
-      <button disabled>중학 사회① <small>준비 중</small></button>
-      <button disabled>중학 사회② <small>준비 중</small></button>
-    </nav>
-    <div class="layout">
-      <aside><nav class="toc" aria-label="단원 바로가기">
-        <h2><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 5v15m3-10h6m-6 4h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>단원 바로가기</h2>
-        <div id="toc"></div>
-      </nav></aside>
-      <section id="catalog" aria-labelledby="list-title" tabindex="-1">
-        <div class="list-head"><h2 id="list-title">추천 도서 목록</h2><span id="result-count" role="status"></span></div>
-        <form class="filters" role="search" id="filters">
-          <label class="search"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>
-            <input type="search" id="query" aria-label="제목 또는 저자 검색" placeholder="제목 또는 저자 검색"></label>
-          <select id="level" aria-label="도서 수준"><option value="">전체 수준</option><option>기본</option><option>심화</option></select>
-          <label class="only"><input type="checkbox" id="haenam">해냄 도서만</label>
-        </form>
-        <div id="units"></div>
-        <div id="empty" hidden><h3>조건에 맞는 도서가 없습니다.</h3><button type="button" id="reset">검색·필터 초기화</button></div>
-        <noscript>도서 목록을 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
-      </section>
+
+    <svg class="wave" viewBox="0 0 1300 105" preserveAspectRatio="none" aria-hidden="true">
+      <path class="pen-stroke" d="M0 28c199 74 349 78 523 32 115-31 215-52 286-19 64 30 59 66 18 58-44-9-23-47 40-52 113-9 285 37 433 12"/>
+    </svg>
+
+    <div class="list wrap" id="list">
+      <nav class="subjects" aria-label="과목 선택">
+        <a href="#catalog" aria-current="page">
+          통합사회1
+          <svg viewBox="0 0 110 12" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M2 8Q49 1 108 6"/></svg>
+        </a>
+        <button type="button" disabled>통합사회2 <small>· 준비 중</small></button>
+        <button type="button" disabled>중학 사회① <small>· 준비 중</small></button>
+        <button type="button" disabled>중학 사회② <small>· 준비 중</small></button>
+      </nav>
+      <div class="catalog-layout">
+        <nav class="toc" id="unit-nav" aria-labelledby="toc-title" hidden>
+          <h2 id="toc-title">단원 바로가기</h2>
+          <ul class="toc-list" id="toc"></ul>
+        </nav>
+        <section class="catalog" id="catalog" aria-labelledby="list-title" tabindex="-1">
+          <p class="eyebrow">통합사회1 · Ⅰ~Ⅱ단원</p>
+          <h2 id="list-title">단원별 책 목록</h2>
+          <p class="section-note" id="list-note">성취기준을 살펴보고 수업에서 함께 읽을 책을 골라 보세요.</p>
+          <form class="filters" id="filters" role="search" aria-label="책 목록 검색" hidden>
+            <input type="search" id="query" aria-label="제목 또는 저자 검색" placeholder="제목 또는 저자 검색">
+            <select id="level" aria-label="도서 수준">
+              <option value="">전체 수준</option>
+              <option>기본</option>
+              <option>심화</option>
+            </select>
+          </form>
+          <p class="result-count" id="result-count" role="status"></p>
+          <div id="units" aria-describedby="list-note"></div>
+          <div class="empty" id="empty" hidden>
+            <h3>조건에 맞는 도서가 없습니다.</h3>
+            <button class="action" type="button" id="reset">검색 조건 초기화</button>
+          </div>
+          <noscript><p>단원별 책 목록을 보려면 자바스크립트를 켜 주세요.</p></noscript>
+        </section>
+      </div>
     </div>
   </main>
-  <footer><div class="wrap foot"><strong>자료 안내</strong><span id="sources"></span><span class="sample">샘플 버전</span></div></footer>
-  <dialog id="modal" aria-labelledby="modal-title">
-    <header class="modal-head"><h2 id="modal-title"></h2><button class="close" aria-label="닫기" autofocus>×</button></header>
-    <div id="modal-body"></div>
+
+  <footer class="site-footer wrap">
+    <p>해냄에듀 사회팀</p>
+    <a href="#top">맨 위로 <span aria-hidden="true">↑</span></a>
+  </footer>
+  <dialog class="modal worksheet-dialog" id="worksheet-dialog" aria-labelledby="worksheet-title">
+    <div class="modal-head">
+      <h2 id="worksheet-title">독서 활동지 다운로드</h2>
+      <button class="action" type="button" data-close-dialog autofocus>닫기</button>
+    </div>
+    <div class="purchase-body">
+      <div class="sheet-list">
+        <article class="sheet">
+          <h3>교과연계 독서 활동지 전체 받기</h3>
+          <p class="sheet-meta"><strong>준비 중</strong> · 책별 활동지를 한 번에 묶어 제공할 예정입니다.</p>
+        </article>
+        <article class="sheet">
+          <h3>학기용 독서 활동지</h3>
+          <p class="sheet-meta">한 학기 동안 어떤 책에나 쓸 수 있는 독서 기록지(이달의 책·일일 기록·낱말 노트·돌아보기·추천 카드).</p>
+          <div class="sheet-links">
+            <a class="action" href="worksheets/B유형_한달한권_독서노트_공통.pdf" download>PDF 내려받기</a>
+            <a class="action" href="worksheets/B유형_한달한권_독서노트_공통.hwpx" download>한글 파일 내려받기</a>
+          </div>
+        </article>
+      </div>
+      <p class="sheet-note">책별 교과연계 독서 활동지는 아래 책 목록에서 각 책의 ‘자세히 보기’를 펼쳐 받을 수 있습니다.</p>
+    </div>
+  </dialog>
+  <dialog class="modal" id="purchase-dialog" aria-labelledby="purchase-title">
+    <div class="modal-head">
+      <h2 id="purchase-title">도서관 구매 신청 정보</h2>
+      <button class="action" type="button" id="close-dialog" autofocus>닫기</button>
+    </div>
+    <div class="purchase-body" id="purchase-body"></div>
   </dialog>
 </body>
 </html>
