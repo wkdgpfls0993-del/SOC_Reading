@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 230" fill="none">
+  <defs>
+    <clipPath id="sphere"><circle cx="264" cy="80" r="54"/></clipPath>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#274f45" stroke-opacity=".4" stroke-width=".8"/></pattern>
+    <pattern id="pages" width="6" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h6" stroke="#91795d" stroke-opacity=".55" stroke-width=".8"/></pattern>
+  </defs>
+  <!-- Survey contours behind the reading desk -->
+  <g stroke="#a6c0a8" stroke-width=".85" opacity=".2">
+    <path d="M45 230c-37-60 56-44 82-94s-5-86 26-115 61-16 85-40M26 230c-29-61 50-54 79-95s6-85 32-120M5 230c-24-56 52-65 75-103s11-83 32-112M-14 222c2-49 51-65 68-102s9-66 28-102M346-12c-23 67 12 85 54 110s72 64 45 142M362-13c-23 52 4 80 50 104s71 70 54 131M380-11c-20 49 1 70 45 95s61 48 67 79M398-12c-20 41-3 66 39 89s49 44 62 56"/>
+    <path d="M146 149h269M175 142v15m225-15v15M62 58h13m-6.5-6.5v13m319-18h13m-6.5-6.5v13"/>
+  </g>
+  <ellipse cx="263" cy="207" rx="150" ry="8" fill="#102e2b" opacity=".6"/>
+  <!-- Cloth-bound atlases -->
+  <g stroke-linejoin="round" stroke="#203f36" stroke-width="1.5">
+    <path d="m124 177 148-28 121 28-149 32z" fill="#a77f4f"/>
+    <path d="m124 177 120 29v10l-120-29q-6-5 0-10" fill="#b76b41"/>
+    <path d="m244 206 148-31v10l-148 31z" fill="#d5c9aa"/><path d="m244 206 148-31v10l-148 31z" fill="url(#pages)"/>
+    <path d="m120 187 124 30 150-32" stroke="#c77b4b" stroke-width="3"/>
+    <path d="m138 162 139-26 100 26-139 30z" fill="#9eae97"/>
+    <path d="m138 162 100 26v12l-100-26q-6-6 0-12" fill="#446c60"/><path d="m238 188 138-28v13l-138 27z" fill="#dfd3b6"/><path d="m238 188 138-28v13l-138 27z" fill="url(#pages)"/>
+    <path d="m137 174 101 27 141-28" stroke="#9ba992" stroke-width="3"/>
+    <path d="m156 150 116-26 87 20-117 29z" fill="#bd8856"/>
+    <path d="m156 150 86 20v11l-86-20q-5-5 0-11" fill="#ad653e"/><path d="m242 170 116-28v11l-116 28z" fill="#e0ceb0"/><path d="m242 170 116-28v11l-116 28z" fill="url(#pages)"/>
+    <path d="m156 161 86 21 118-29" stroke="#cc9667" stroke-width="3"/>
+  </g>
+  <g stroke="#2c493c" stroke-linejoin="round">
+    <ellipse cx="262" cy="150" rx="30" ry="7" fill="#bda179"/>
+    <path d="M253 149q7-9 6-23l7-1q-1 17 8 24-9 5-21 0Z" fill="#d5b481"/>
+    <path d="M291 21c-34-18-70-2-85 32-17 40 4 78 38 90l2-6c-31-12-49-47-34-81 12-31 45-46 76-30z" fill="#d7b885"/>
+    <path d="m289 18-52 124" stroke="#b69a6c" stroke-width="4"/>
+  </g>
+  <g clip-path="url(#sphere)">
+    <circle cx="264" cy="80" r="54" fill="#cdd9c0"/>
+    <g fill="#537a66"><path d="m218 39 16 1 8 8 12-2 5 8-7 8-9-2-2 6 7 3-7 6-6-4-4 3 5 9 11 3 2 9-9-3-6-7-6 1-7-7-10-3-3-16zM247 92l12 3 10 10-7 9-3 9-8 7-3-12-5-8 1-8-5-6zM260 32l11-3 1 8-9 8-6-5zM278 47l14-9 17 6 15 15-6 21-13-1-3 10-6-5-4-12-6 1-8-9-6 2-1-7 8-4zM271 70l14 1 10 11 9 4-9 11-6 14-7 4-5-13-2-8-9-4-2-11zM302 119l8-9 8 3 5 9-15 3z"/></g>
+    <g transform="rotate(23 264 80)" stroke="#416656" stroke-width=".85" opacity=".72">
+      <ellipse cx="264" cy="80" rx="18" ry="54"/><ellipse cx="264" cy="80" rx="40" ry="54"/><path d="M264 24v112M208 80h112M211 58q54 13 106 0M211 102q54-13 106 0M223 41q40 15 82 0m-83 79q42-15 84 0"/>
+    </g>
+    <path d="M240 27c-33 38-18 91 32 109-61 2-91-67-32-109z" fill="url(#hatch)"/>
+  </g>
+  <circle cx="264" cy="80" r="54" stroke="#223e35" stroke-width="1.6"/>
+</svg>
