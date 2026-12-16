@@ -219,6 +219,11 @@ button.action.primary:hover { background: var(--blue); border-color: var(--blue)
   .toc { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; }
   .toc-list > li + li { border-top: 1px solid var(--rule); margin-top: 5px; padding-top: 5px; }
 }
+/* PC(넓은 화면 + 마우스)에서 스크롤이 구간 시작점에 맞춰 멈춤. 긴 책 목록 안에서는 자유롭게 스크롤됨 */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  html { scroll-snap-type: y proximity; }
+  .site-header, .how, #list, .unit, .subunit { scroll-snap-align: start; }
+}
 @media (max-width: 900px) {
   .toc-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
   .toc .toc-subs, .toc-toggle { display: none; }
