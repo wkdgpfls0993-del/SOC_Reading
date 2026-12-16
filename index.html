@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="통합사회1 단원별 도서와 탐구 질문, 수업에 활용할 독서 활동지를 모았습니다.">
+  <meta name="description" content="통합사회1·2, 중학 사회①·② 단원별 도서와 탐구 질문, 수업에 활용할 독서 활동지를 모았습니다.">
   <title>해냄 · 사회를 읽다 | 교과 연계형 독서 활동 자료실</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
@@ -33,7 +33,7 @@
       <div>
         <p class="eyebrow">교과 연계형 독서 활동 자료실</p>
         <h1 id="hero-title">한 권의 <span class="mark">책<svg viewBox="0 0 110 100" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M79 8C57-1 24 3 10 20 1 32 0 59 8 77c9 19 34 22 55 19 23-3 42-15 44-40 3-25-9-48-43-52"/></svg></span>으로<br>사회를 <span class="mark underline">읽다<svg viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M3 15c38-5 91-11 153-8-33 0-67 3-88 5"/></svg></span></h1>
-        <p class="lede">가까이 두고 읽을 책, 여백에 적어 둘 질문.<br>통합사회1 단원별 도서와 탐구 질문, 활동지를 모았습니다.</p>
+        <p class="lede">가까이 두고 읽을 책, 여백에 적어 둘 질문.<br>통합사회1·2와 중학 사회①·② 단원별 도서와 탐구 질문, 활동지를 모았습니다.</p>
         <div class="actions">
           <button class="action primary" type="button" data-open-worksheets aria-haspopup="dialog">독서 활동지 다운로드 <span aria-hidden="true">↓</span></button>
         </div>
@@ -73,22 +73,14 @@
     </svg>
 
     <div class="list wrap" id="list">
-      <nav class="subjects" aria-label="과목 선택">
-        <a href="#catalog" aria-current="page">
-          통합사회1
-          <svg viewBox="0 0 110 12" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M2 8Q49 1 108 6"/></svg>
-        </a>
-        <button type="button" disabled>통합사회2 <small>· 준비 중</small></button>
-        <button type="button" disabled>중학 사회① <small>· 준비 중</small></button>
-        <button type="button" disabled>중학 사회② <small>· 준비 중</small></button>
-      </nav>
+      <nav class="subjects" id="subjects" aria-label="과목 선택"></nav>
       <div class="catalog-layout">
         <nav class="toc" id="unit-nav" aria-labelledby="toc-title" hidden>
           <h2 id="toc-title">단원 바로가기</h2>
           <ul class="toc-list" id="toc"></ul>
         </nav>
         <section class="catalog" id="catalog" aria-labelledby="list-title" tabindex="-1">
-          <p class="eyebrow">통합사회1 · Ⅰ~Ⅱ단원</p>
+          <p class="eyebrow" id="catalog-eyebrow">통합사회1</p>
           <h2 id="list-title">단원별 책 목록</h2>
           <p class="section-note" id="list-note">성취기준을 살펴보고 수업에서 함께 읽을 책을 골라 보세요.</p>
           <form class="filters" id="filters" role="search" aria-label="책 목록 검색" hidden>
@@ -97,6 +89,7 @@
               <option value="">전체 수준</option>
               <option>기본</option>
               <option>심화</option>
+              <option>그림책</option>
             </select>
           </form>
           <p class="result-count" id="result-count" role="status"></p>

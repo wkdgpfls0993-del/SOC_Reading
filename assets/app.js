@@ -9,20 +9,19 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const { meta, units, standards, books } = window.SOC_DATA;
+  const { meta, subjects, standards, books } = window.SOC_DATA;
   const byId = new Map(books.map(book => [book.id, book]));
-  const locations = new Map();
-  for (const unit of units) {
-    for (const sub of unit.subs) {
-      for (const id of new Set(sub.books)) {
-        if (!locations.has(id)) locations.set(id, []);
-        locations.get(id).push(sub);
-      }
-    }
+  // 중단원 표시용 번호(Ⅱ-1)를 미리 붙여 둡니다.
+  for (const subject of subjects) {
+    for (const unit of subject.units) unit.subs.forEach((sub, index) => { sub.label = `${unit.numeral}-${index + 1}`; });
   }
+  const requested = new URLSearchParams(location.search).get("s");
+  let subject = subjects.find(item => item.id === requested) || subjects[0];
+  let units = subject.units;
+  let locations = new Map();
 
-  const rows = [];
-  const panels = new Map();
+  let rows = [];
+  let panels = new Map();
   const unitNav = $("#unit-nav");
   const toc = $("#toc");
   const filters = $("#filters");
@@ -31,8 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const dialogBody = $("#purchase-body");
   const closeButton = $("#close-dialog");
   const number = new Intl.NumberFormat("ko-KR");
-  const subLabel = sub => sub.id.replace(/^[IVX]+/, digits =>
-    ({ I: "Ⅰ", II: "Ⅱ", III: "Ⅲ", IV: "Ⅳ", V: "Ⅴ" })[digits] || digits);
+  const subLabel = sub => sub.label;
   const escapeWorksheetPath = path => escape(path);
   const normalize = value => value.normalize("NFC").toLocaleLowerCase("ko-KR").replace(/\s+/g, "");
   let purchaseTrigger;
@@ -68,16 +66,47 @@ document.addEventListener("DOMContentLoaded", () => {
     </li>`;
   }
 
+  function renderSubjects() {
+    $("#subjects").innerHTML = subjects.map(item => item === subject
+      ? `<a href="?s=${item.id}#list" data-subject="${item.id}" aria-current="page">${escape(item.name)}
+          <svg viewBox="0 0 110 12" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M2 8Q49 1 108 6"/></svg></a>`
+      : `<a href="?s=${item.id}#list" data-subject="${item.id}">${escape(item.name)}</a>`).join("");
+    $("#catalog-eyebrow").textContent = `${subject.name} · ${subject.scope}`;
+  }
+
+  function selectSubject(id) {
+    const next = subjects.find(item => item.id === id);
+    if (!next || next === subject) return;
+    subject = next;
+    units = subject.units;
+    history.replaceState(null, "", `?s=${subject.id}#list`);
+    filters.reset();
+    buildCatalog();
+    filter();
+  }
+
   function buildCatalog() {
+    renderSubjects();
+    rows = [];
+    panels = new Map();
+    locations = new Map();
+    for (const unit of units) {
+      for (const sub of unit.subs) {
+        for (const id of new Set(sub.books)) {
+          if (!locations.has(id)) locations.set(id, []);
+          locations.get(id).push(sub);
+        }
+      }
+    }
     const nav = [];
     catalog.innerHTML = units.map((unit, unitIndex) => {
       const unitKey = `unit-${unitIndex}`;
-      const [numeral, ...name] = unit.name.split(". ");
-      const unitTitle = name.join(". ");
+      const numeral = unit.numeral;
+      const unitTitle = unit.name;
       const subLinks = [];
       const subs = unit.subs.map((sub, subIndex) => {
         const subKey = `${unitKey}-${subIndex}`;
-        subLinks.push(`<li><a class="sub-link" href="#${subKey}">${escape(sub.name)}</a></li>`);
+        subLinks.push(`<li><a class="sub-link" href="#${subKey}">${subIndex + 1}. ${escape(sub.name)}</a></li>`);
         const bookRows = sub.books.map((id, bookIndex) => {
           const key = `${unitIndex}-${subIndex}-${bookIndex}`;
           const book = byId.get(id);
@@ -86,9 +115,9 @@ document.addEventListener("DOMContentLoaded", () => {
           return rowMarkup(book, sub, key);
         }).join("");
         return `<section class="subunit" id="${subKey}" aria-labelledby="${subKey}-title" tabindex="-1">
-          <h4 id="${subKey}-title">${escape(sub.name)}</h4>
+          <h4 id="${subKey}-title">${subIndex + 1}. ${escape(sub.name)}</h4>
           <p class="standard"><strong>${escape(sub.code)}</strong> ${escape(sub.standard || standards[sub.code])}</p>
-          <ul class="books" role="list">${bookRows}</ul>
+          ${bookRows ? `<ul class="books" role="list">${bookRows}</ul>` : '<p class="pending">이 중단원의 추천 도서는 준비 중입니다.</p>'}
         </section>`;
       }).join("");
       nav.push(`<li>
@@ -115,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const visibleGroups = new Set();
     let placements = 0;
     for (const { element, book, unitKey, subKey, terms } of rows) {
-      const match = (!level || book.level === level) && terms.some(term => term.includes(query));
+      const match = (!level || book.level.startsWith(level)) && terms.some(term => term.includes(query));
       element.hidden = !match;
       if (match) {
         found.add(book.id);
@@ -124,8 +153,9 @@ document.addEventListener("DOMContentLoaded", () => {
         placements++;
       }
     }
-    for (const group of catalog.querySelectorAll(".unit, .subunit")) group.hidden = !visibleGroups.has(group.id);
-    for (const link of toc.querySelectorAll("a")) link.closest("li").hidden = !visibleGroups.has(link.hash.slice(1));
+    const filtering = Boolean(query || level);
+    for (const group of catalog.querySelectorAll(".unit, .subunit")) group.hidden = filtering ? !visibleGroups.has(group.id) : false;
+    for (const link of toc.querySelectorAll("a")) link.closest("li").hidden = filtering && !visibleGroups.has(link.hash.slice(1));
     unitNav.hidden = placements === 0;
     $("#result-count").textContent = `도서 ${found.size}권 · 단원별 수록 ${placements}건`;
     $("#empty").hidden = placements > 0;
@@ -151,12 +181,12 @@ document.addEventListener("DOMContentLoaded", () => {
       .map(([key, value]) => `<dt>${escape(key)}</dt><dd>${escape(value)}</dd>`).join("");
     const linked = book.codes.map(code => `<li><strong>${escape(code)}</strong>
       ${code === book.primary ? badge("주 성취기준", true) : ""}
-      <p>${escape(standards[code])}</p></li>`).join("");
+      <p>${escape(standards[code] || "")}</p></li>`).join("");
     const worksheet = book.worksheet;
     return `<div class="detail-grid">
       <div><h6>책 소개</h6><p>${escape(book.intro)}</p>${book.fun ? `<p>${escape(book.fun)}</p>` : ""}</div>
       <div><h6>탐구 질문</h6><p class="question">${escape(book.question)}</p></div>
-      <div><h6>진로 연계</h6><dl class="info-list">${career}</dl></div>
+      ${career ? `<div><h6>${escape(subject.careerLabel)}</h6><dl class="info-list">${career}</dl></div>` : ""}
       <div><h6>연계 성취기준</h6><ul class="standards">${linked}</ul></div>
     </div>
     ${worksheet ? `<p class="worksheet-name">${escape(worksheet.label)}</p>` :
@@ -193,8 +223,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasReasons = Boolean(high || short);
     const info = [
       ["서명", book.title], ["저자", book.author], ["출판사", book.publisher],
-      ["발행일", book.pubDate], ["ISBN", book.isbn], ["가격", `${number.format(book.price)}원`],
-      ["활용 교과·단원", `${meta.subject} · ${subLabel(sub)} ${subName}`]
+      ["발행일", book.pubDate], ["ISBN", book.isbn], ["가격", book.price ? `${number.format(book.price)}원` : "확인 필요"],
+      ["활용 교과·단원", `${subject.name} · ${subLabel(sub)} ${subName}`]
     ];
     const lines = [...info, ["가격 기준", meta.priceNote]];
     if (high) lines.push(["추천 사유", high]);
@@ -207,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
     </section>
     ${hasReasons ? `<section aria-labelledby="purchase-reasons-title">
       <h3 id="purchase-reasons-title">추천 사유</h3>
-      ${high ? purchaseReason("고등학교용 · 교과 연계 및 심화 독서", high, "high", "고등학교용 복사") : ""}
+      ${high ? purchaseReason(escape(subject.purchaseHeading), high, "high", `${subject.school}용 복사`) : ""}
       ${short ? purchaseReason("간단 신청란용", short, "short", "간단 신청란용 복사") : ""}
       <p class="purchase-note">선생님께서 내용을 확인하신 뒤 학교의 구입 신청 양식에 맞게 고쳐 쓰실 수 있습니다.</p>
     </section>` : ""}
@@ -270,6 +300,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  $("#subjects").addEventListener("click", event => {
+    const link = event.target.closest("[data-subject]");
+    if (!link) return;
+    event.preventDefault();
+    selectSubject(link.dataset.subject);
+    $("#subjects").querySelector("[aria-current]")?.focus();
+  });
   catalog.addEventListener("error", event => {
     if (event.target instanceof HTMLImageElement && event.target.closest(".cover")) event.target.remove();
   }, true);
