@@ -510,7 +510,6 @@ body:has(.modal[open]) { overflow: hidden; }
   line-height: 1.5;
   text-decoration: none;
 }
-.place.is-primary { border-color: var(--blue); color: var(--blue); font-weight: 700; }
 .place:hover { color: var(--blue); text-decoration: underline; }
 @media (max-width: 640px) {
   .switchboard { flex-direction: column; align-items: flex-start; }
