@@ -146,7 +146,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function cardMarkup(book, key) {
-    const places = placesById.get(book.id) || [];
+    // 주 성취기준 단원을 맨 앞에 둡니다.
+    const places = [...(placesById.get(book.id) || [])].sort((a, b) => (b.sub.code === book.primary) - (a.sub.code === book.primary));
     const own = subjectById.get(book.subject);
     return `<li class="book book-card" id="row-${key}">
       <div class="book-line">
@@ -344,6 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.innerHTML = details(entry.book, entry.subject || subject);
     }
     panel.hidden = !open;
+    button.closest(".book-card")?.classList.toggle("is-open", open);
     button.setAttribute("aria-expanded", String(open));
     button.firstElementChild.textContent = open ? "접기" : "자세히 보기";
     updateNav();
