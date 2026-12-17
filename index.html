@@ -73,6 +73,10 @@
     </svg>
 
     <div class="list wrap" id="list">
+      <div class="switchboard">
+        <nav class="schools" id="schools" aria-label="학교급 선택"></nav>
+        <div class="views" id="views" role="group" aria-label="보기 방식"></div>
+      </div>
       <nav class="subjects" id="subjects" aria-label="과목 선택"></nav>
       <div class="catalog-layout">
         <nav class="toc" id="unit-nav" aria-labelledby="toc-title" hidden>
@@ -85,15 +89,22 @@
           <p class="section-note" id="list-note">성취기준을 살펴보고 수업에서 함께 읽을 책을 골라 보세요.</p>
           <form class="filters" id="filters" role="search" aria-label="책 목록 검색" hidden>
             <input type="search" id="query" aria-label="제목 또는 저자 검색" placeholder="제목 또는 저자 검색">
+            <select id="subject-filter" aria-label="과목" hidden></select>
             <select id="level" aria-label="도서 수준">
               <option value="">전체 수준</option>
               <option>기본</option>
               <option>심화</option>
               <option>그림책</option>
             </select>
+            <select id="sort" aria-label="정렬" hidden>
+              <option value="title">가나다순</option>
+              <option value="year">최신 출간순</option>
+              <option value="places">연계 단원 많은 순</option>
+            </select>
           </form>
           <p class="result-count" id="result-count" role="status"></p>
           <div id="units" aria-describedby="list-note"></div>
+          <ul class="book-grid" id="book-grid" role="list" aria-describedby="list-note" hidden></ul>
           <div class="empty" id="empty" hidden>
             <h3>조건에 맞는 도서가 없습니다.</h3>
             <button class="action" type="button" id="reset">검색 조건 초기화</button>

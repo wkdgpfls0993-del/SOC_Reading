@@ -15,10 +15,27 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const subject of subjects) {
     for (const unit of subject.units) unit.subs.forEach((sub, index) => { sub.label = `${unit.numeral}-${index + 1}`; });
   }
-  const requested = new URLSearchParams(location.search).get("s");
-  let subject = subjects.find(item => item.id === requested) || subjects[0];
+  const SCHOOLS = [{ id: "mid", name: "중학교" }, { id: "high", name: "고등학교" }];
+  const VIEWS = [{ id: "units", name: "과목별" }, { id: "books", name: "도서별" }];
+  const schoolOf = item => item.school === "중학교" ? "mid" : "high";
+  const subjectsOf = schoolId => subjects.filter(item => schoolOf(item) === schoolId);
+  const subjectById = new Map(subjects.map(item => [item.id, item]));
+  // 책마다 실린 과목·단원 위치를 미리 모아 둡니다(도서별 보기의 단원 칩).
+  const placesById = new Map();
+  subjects.forEach(item => item.units.forEach((unit, unitIndex) => unit.subs.forEach((sub, subIndex) => {
+    for (const id of new Set(sub.books)) {
+      if (!placesById.has(id)) placesById.set(id, []);
+      placesById.get(id).push({ subject: item, sub, unitIndex, subIndex });
+    }
+  })));
+  const params = new URLSearchParams(location.search);
+  const requested = subjects.find(item => item.id === params.get("s"));
+  let school = requested ? schoolOf(requested) : (SCHOOLS.some(item => item.id === params.get("school")) ? params.get("school") : "high");
+  let view = params.get("view") === "books" ? "books" : "units";
+  let subject = requested || subjectsOf(school)[0];
   let units = subject.units;
   let locations = new Map();
+  let cards = [];
 
   let rows = [];
   let panels = new Map();
@@ -66,8 +83,52 @@ document.addEventListener("DOMContentLoaded", () => {
     </li>`;
   }
 
+  function stateUrl() {
+    return view === "units" ? `?school=${school}&s=${subject.id}#list` : `?school=${school}&view=books#list`;
+  }
+
+  function renderSwitches() {
+    $("#schools").innerHTML = SCHOOLS.map(item => `<a href="?school=${item.id}${view === "books" ? "&view=books" : ""}#list" data-school="${item.id}"${item.id === school ? ' aria-current="page"' : ""}>${escape(item.name)}</a>`).join("");
+    $("#views").innerHTML = VIEWS.map(item => `<button type="button" data-view="${item.id}" aria-pressed="${item.id === view}">${escape(item.name)} 보기</button>`).join("");
+  }
+
+  function render() {
+    renderSwitches();
+    const books = view === "books";
+    $("#subjects").hidden = books;
+    unitNav.hidden = books;
+    catalog.hidden = books;
+    $("#book-grid").hidden = !books;
+    $("#subject-filter").hidden = !books;
+    $("#sort").hidden = !books;
+    $(".catalog-layout").classList.toggle("is-books", books);
+    $("#list-title").textContent = books ? "도서별 책 목록" : "단원별 책 목록";
+    $("#list-note").textContent = books
+      ? "책마다 연계된 과목과 단원을 함께 보여 줍니다. 단원을 누르면 과목별 보기의 해당 단원으로 이동합니다."
+      : "성취기준을 살펴보고 수업에서 함께 읽을 책을 골라 보세요.";
+    if (books) buildBooks(); else buildCatalog();
+    applyFilter();
+  }
+
+  function changeState(next) {
+    if (next.school && next.school !== school) {
+      school = next.school;
+      subject = subjectsOf(school)[0];
+      units = subject.units;
+    }
+    if (next.view) view = next.view;
+    if (next.subject) {
+      subject = next.subject;
+      units = subject.units;
+      school = schoolOf(subject);
+    }
+    history.replaceState(null, "", stateUrl());
+    filters.reset();
+    render();
+  }
+
   function renderSubjects() {
-    $("#subjects").innerHTML = subjects.map(item => item === subject
+    $("#subjects").innerHTML = subjectsOf(school).map(item => item === subject
       ? `<a href="?s=${item.id}#list" data-subject="${item.id}" aria-current="page">${escape(item.name)}
           <svg viewBox="0 0 110 12" preserveAspectRatio="none" aria-hidden="true"><path class="pen-stroke" d="M2 8Q49 1 108 6"/></svg></a>`
       : `<a href="?s=${item.id}#list" data-subject="${item.id}">${escape(item.name)}</a>`).join("");
@@ -77,12 +138,88 @@ document.addEventListener("DOMContentLoaded", () => {
   function selectSubject(id) {
     const next = subjects.find(item => item.id === id);
     if (!next || next === subject) return;
-    subject = next;
-    units = subject.units;
-    history.replaceState(null, "", `?s=${subject.id}#list`);
-    filters.reset();
-    buildCatalog();
-    filter();
+    changeState({ subject: next });
+  }
+
+  function placeLabel(place) {
+    return `${place.subject.name} ${place.sub.label} ${place.sub.name}`;
+  }
+
+  function cardMarkup(book, key) {
+    const places = placesById.get(book.id) || [];
+    const own = subjectById.get(book.subject);
+    return `<li class="book book-card" id="row-${key}">
+      <div class="book-line">
+        <figure class="cover" aria-hidden="true">
+          <span class="cover-fallback">${escape(book.title)}</span>
+          ${book.cover ? `<img src="${escape(book.cover)}" loading="lazy" width="56" height="84" alt="" referrerpolicy="no-referrer">` : ""}
+        </figure>
+        <div>
+          <div class="badges">${badge(book.level, true)}${badge(own.name)}</div>
+          <h5 class="book-title" id="title-${key}">${escape(book.title)}</h5>
+          <p class="book-meta">${[book.author, book.publisher, book.year].map(escape).join(" · ")}</p>
+          <ul class="places" role="list" aria-label="연계 과목과 단원">${places.map(place => `<li><a class="place${place.sub.code === book.primary ? " is-primary" : ""}" href="?school=${school}&s=${place.subject.id}#unit-${place.unitIndex}-${place.subIndex}"
+            data-goto="${place.subject.id}|${place.unitIndex}|${place.subIndex}"${place.sub.code === book.primary ? ' title="주 성취기준 단원"' : ""}>${escape(placeLabel(place))}</a></li>`).join("")}</ul>
+        </div>
+        <button class="action detail-btn" type="button" aria-expanded="false" aria-controls="panel-${key}"
+          aria-labelledby="toggle-${key} title-${key}"><span id="toggle-${key}">자세히 보기</span></button>
+      </div>
+      <div class="panel" id="panel-${key}" hidden></div>
+    </li>`;
+  }
+
+  function buildBooks() {
+    const own = subjectsOf(school);
+    const select = $("#subject-filter");
+    select.innerHTML = `<option value="">전체 과목</option>` + own.map(item => `<option value="${item.id}">${escape(item.name)}</option>`).join("");
+    panels = new Map();
+    const ids = new Set(own.map(item => item.id));
+    cards = books.filter(book => ids.has(book.subject)).map((book, index) => {
+      const key = `b-${index}`;
+      const places = placesById.get(book.id) || [];
+      const primary = places.find(place => place.sub.code === book.primary) || places[0];
+      panels.set(`panel-${key}`, { book, sub: primary?.sub, subject: subjectById.get(book.subject) });
+      return { key, book, places: places.length, terms: [book.title, book.author].map(normalize) };
+    });
+    sortCards();
+  }
+
+  const collator = new Intl.Collator("ko-KR");
+  function sortCards() {
+    const by = $("#sort").value;
+    cards.sort((a, b) => by === "year" ? (Number(b.book.year) || 0) - (Number(a.book.year) || 0) || collator.compare(a.book.title, b.book.title)
+      : by === "places" ? b.places - a.places || collator.compare(a.book.title, b.book.title)
+      : collator.compare(a.book.title, b.book.title));
+    $("#book-grid").innerHTML = cards.map(card => cardMarkup(card.book, card.key)).join("");
+    for (const card of cards) card.element = document.getElementById(`row-${card.key}`);
+  }
+
+  function filterBooks() {
+    const query = normalize(queryInput.value);
+    const level = $("#level").value;
+    const only = $("#subject-filter").value;
+    let shown = 0;
+    for (const { element, book, terms } of cards) {
+      const match = (!level || book.level.startsWith(level)) && (!only || book.subject === only) && terms.some(term => term.includes(query));
+      element.hidden = !match;
+      if (match) shown++;
+    }
+    const name = SCHOOLS.find(item => item.id === school).name;
+    $("#catalog-eyebrow").textContent = `${name} · 전체 도서`;
+    $("#result-count").textContent = `도서 ${shown}권`;
+    $("#empty").hidden = shown > 0;
+  }
+
+  function applyFilter() {
+    if (view === "books") filterBooks(); else filter();
+  }
+
+  function goTo(target) {
+    const [subjectId, unitIndex, subIndex] = target.split("|");
+    changeState({ view: "units", subject: subjectById.get(subjectId) });
+    const section = document.getElementById(`unit-${unitIndex}-${subIndex}`);
+    section?.scrollIntoView({ block: "start" });
+    section?.focus({ preventScroll: true });
   }
 
   function buildCatalog() {
@@ -110,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const bookRows = sub.books.map((id, bookIndex) => {
           const key = `${unitIndex}-${subIndex}-${bookIndex}`;
           const book = byId.get(id);
-          panels.set(`panel-${key}`, { book, sub });
+          panels.set(`panel-${key}`, { book, sub, subject });
           rows.push({ key, book, unitKey, subKey, terms: [book.title, book.author].map(normalize) });
           return rowMarkup(book, sub, key);
         }).join("");
@@ -163,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateNav() {
+    if (view === "books") return;
     const visibleUnits = catalog.querySelectorAll(".unit:not([hidden])");
     let current = visibleUnits[0];
     for (const unit of visibleUnits) {
@@ -176,7 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentLink?.setAttribute("aria-current", "location");
   }
 
-  function details(book) {
+  function details(book, subject) {
     const career = Object.entries(book.career || {}).filter(([, value]) => value)
       .map(([key, value]) => `<dt>${escape(key)}</dt><dd>${escape(value)}</dd>`).join("");
     const linked = book.codes.map(code => `<li><strong>${escape(code)}</strong>
@@ -201,7 +339,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function toggle(button) {
     const panel = document.getElementById(button.getAttribute("aria-controls"));
     const open = panel.hidden;
-    if (open && !panel.hasChildNodes()) panel.innerHTML = details(panels.get(panel.id).book);
+    if (open && !panel.hasChildNodes()) {
+      const entry = panels.get(panel.id);
+      panel.innerHTML = details(entry.book, entry.subject || subject);
+    }
     panel.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
     button.firstElementChild.textContent = open ? "접기" : "자세히 보기";
@@ -217,7 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
     </div>`;
   }
 
-  function purchase(book, sub) {
+  function purchase(book, sub, subject) {
     const subName = sub.name.replace(/^\d+\.\s*/, "");
     const { high, short } = book.purchase || {};
     const hasReasons = Boolean(high || short);
@@ -260,9 +401,9 @@ document.addEventListener("DOMContentLoaded", () => {
     </section>`;
   }
 
-  function showModal(button, book, sub) {
+  function showModal(button, book, sub, owner) {
     purchaseTrigger = button;
-    dialogBody.innerHTML = purchase(book, sub);
+    dialogBody.innerHTML = purchase(book, sub, owner);
     dialog.showModal();
     dialogBody.scrollTop = 0;
   }
@@ -307,17 +448,38 @@ document.addEventListener("DOMContentLoaded", () => {
     selectSubject(link.dataset.subject);
     $("#subjects").querySelector("[aria-current]")?.focus();
   });
-  catalog.addEventListener("error", event => {
-    if (event.target instanceof HTMLImageElement && event.target.closest(".cover")) event.target.remove();
-  }, true);
-  catalog.addEventListener("click", event => {
-    const button = event.target.closest("button");
-    if (button?.matches(".detail-btn")) toggle(button);
-    if (button?.hasAttribute("data-purchase")) {
-      const { book, sub } = panels.get(button.closest(".panel").id);
-      showModal(button, book, sub);
-    }
+  $("#schools").addEventListener("click", event => {
+    const link = event.target.closest("[data-school]");
+    if (!link) return;
+    event.preventDefault();
+    if (link.dataset.school !== school) changeState({ school: link.dataset.school });
+    $("#schools").querySelector("[aria-current]")?.focus();
   });
+  $("#views").addEventListener("click", event => {
+    const button = event.target.closest("[data-view]");
+    if (!button || button.dataset.view === view) return;
+    changeState({ view: button.dataset.view });
+    $("#views").querySelector('[aria-pressed="true"]')?.focus();
+  });
+  for (const list of [catalog, $("#book-grid")]) {
+    list.addEventListener("error", event => {
+      if (event.target instanceof HTMLImageElement && event.target.closest(".cover")) event.target.remove();
+    }, true);
+    list.addEventListener("click", event => {
+      const place = event.target.closest("[data-goto]");
+      if (place) {
+        event.preventDefault();
+        goTo(place.dataset.goto);
+        return;
+      }
+      const button = event.target.closest("button");
+      if (button?.matches(".detail-btn")) toggle(button);
+      if (button?.hasAttribute("data-purchase")) {
+        const { book, sub, subject: owner } = panels.get(button.closest(".panel").id);
+        showModal(button, book, sub, owner || subject);
+      }
+    });
+  }
   dialogBody.addEventListener("click", event => {
     const button = event.target.closest("button[data-copy]");
     if (button) copyInfo(button);
@@ -368,10 +530,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   filters.addEventListener("submit", event => event.preventDefault());
-  filters.addEventListener("input", filter);
+  filters.addEventListener("input", event => {
+    if (event.target.id === "sort") sortCards();
+    applyFilter();
+  });
   $("#reset").addEventListener("click", () => {
     filters.reset();
-    filter();
+    if (view === "books") sortCards();
+    applyFilter();
     queryInput.focus();
   });
   let scrollFrame = null;
@@ -383,7 +549,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }, { passive: true });
   window.addEventListener("resize", updateNav);
-  buildCatalog();
   filters.hidden = false;
-  filter();
+  render();
 });
