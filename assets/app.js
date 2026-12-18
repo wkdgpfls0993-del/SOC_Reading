@@ -387,7 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="purchase-actions">
       <div class="actions">
         <button class="action primary" type="button" data-copy="all">${high ? "서지 정보 + 추천 사유 전체 복사" : "서지 정보 복사"}</button>
-        ${book.kyobo ? `<a class="action" href="${escape(book.kyobo)}" target="_blank" rel="noopener noreferrer">교보문고에서 보기 (새 탭)</a>` : ""}
+        ${book.kyobo ? `<a class="action" href="${escape(book.kyobo)}" target="_blank" rel="noopener noreferrer" aria-label="교보문고에서 보기 (새 탭)">교보문고에서 보기 <span aria-hidden="true">↗</span></a>` : ""}
       </div>
       <p class="copy-status" role="status"></p>
     </div>

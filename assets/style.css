@@ -108,6 +108,9 @@ button.action { border: 1px solid var(--rule); background: transparent; color: v
 button.action:hover { border-color: var(--blue); color: var(--blue); }
 button.action.primary { background: var(--ink); color: white; border-color: var(--ink); }
 button.action.primary:hover { background: var(--blue); border-color: var(--blue); }
+/* 링크형 버튼(활동지 보기·내려받기, 교보문고에서 보기)도 검정 상자로 */
+a.action, .panel a.action, .modal a.action { color: white; background: var(--ink); border: 1px solid var(--ink); padding: 0 15px; text-decoration: none; }
+a.action:hover, a.action:focus-visible, .panel a.action:hover, .modal a.action:hover { color: white; background: var(--blue); border-color: var(--blue); }
 .primary { color: white; background: var(--ink); padding: 0 15px; text-decoration: none; }
 .primary:hover { color: white; background: var(--blue); }
 .hero-art {
