@@ -333,7 +333,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="actions">
       ${worksheet ? `<a class="action" href="${escapeWorksheetPath(worksheet.view)}" target="_blank" rel="noopener" aria-label="활동지 보기 (새 탭)">활동지 보기 <span aria-hidden="true">↗</span></a>
         <a class="action" href="${escapeWorksheetPath(worksheet.download)}" download>활동지 내려받기</a>` : ""}
-      <button class="action" type="button" data-purchase aria-haspopup="dialog">도서관 구매 신청 정보</button>
+      <button class="action primary" type="button" data-purchase aria-haspopup="dialog">도서관 구매 신청 정보</button>
     </div>`;
   }
 
